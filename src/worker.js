@@ -191,12 +191,22 @@ const aioli = {
 			await this._initModules();
 		}
 
-		// Run command. Stdout/Stderr will be saved to "tool.stdout"/"tool.stderr" (see "print" and "printErr" above)
-		try {
-			tool.module.callMain(args);
-		} catch (error) {
-			console.error(error);
+		const outputMode = aioli.config.outputMode
+		const outputFile = "aioli.output";
+
+		if(!["capture", "discard", "file"].includes(outputMode))
+			throw `Invalid outputMode: ${outputMode}`;
+
+		if(outputMode !== "capture") {
+			tool.module.FS.close(tool.module.FS.streams[1]);
+			tool.module.FS.streams[1] = tool.module.FS.open(
+				outputMode === "discard" ? "/dev/null" : outputFile,
+				"w"
+			);
 		}
+
+		// Run command. Stdout/Stderr will be saved to "tool.stdout"/"tool.stderr" (see "print" and "printErr" above)
+		tool.module.callMain(args);
 
 		// Flush stdout/stderr to make sure we got everything. Otherwise, if use a command like 
 		// `bcftools query -f "%ALT" variants.bcf`, it won't output anything until the next

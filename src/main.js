@@ -21,6 +21,11 @@ const CONFIG_DEFAULTS = {
 	printInterleaved: true,
 	// Stream stdout/stderr continuously to the main thread, instead of waiting for the WebWorker to finish running a command.
 	printStream: false,
+	// How to handle stdout:
+	// "capture": Capture stdout in memory and return it.
+	// "discard": Discard stdout.
+	// "file": Redirect stdout to a file in the virtual filesystem.
+	outputMode: "capture",
 
 	// Callback function to run whenever we receive a message from the WebWorker with payload { type: "biowasm", value: ... }.
 	// See <https://github.com/biowasm/biowasm/tree/main/tools/bhtsne> for an example of how this can be used to send regular updates
