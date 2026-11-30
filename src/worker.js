@@ -191,6 +191,7 @@ const aioli = {
 			await this._initModules();
 		}
 
+		const FS = tool.module.FS;
 		const outputMode = aioli.config.outputMode
 		const outputFile = "aioli.output";
 
@@ -198,8 +199,8 @@ const aioli = {
 			throw `Invalid outputMode: ${outputMode}`;
 
 		if(outputMode !== "capture") {
-			tool.module.FS.close(tool.module.FS.streams[1]);
-			tool.module.FS.streams[1] = tool.module.FS.open(
+			FS.close(FS.streams[1]);
+			FS.streams[1] = FS.open(
 				outputMode === "discard" ? "/dev/null" : outputFile,
 				"w"
 			);
@@ -212,12 +213,13 @@ const aioli = {
 		// `bcftools query -f "%ALT" variants.bcf`, it won't output anything until the next
 		// invocation of that command!
 		try {
-			tool.module.FS.close( tool.module.FS.streams[1] );
-			tool.module.FS.close( tool.module.FS.streams[2] );
+			FS.close(FS.streams[1]);
+			FS.close(FS.streams[2]);
 		} catch (error) {}
+
 		// Re-open stdout/stderr (fix error "error closing standard output: -1")
-		tool.module.FS.streams[1] = tool.module.FS.open("/dev/stdout", "w");
-		tool.module.FS.streams[2] = tool.module.FS.open("/dev/stderr", "w");
+		FS.streams[1] = FS.open("/dev/stdout", "w");
+		FS.streams[2] = FS.open("/dev/stderr", "w");
 
 		// Return output, either stdout/stderr interleaved, or each one separately
 		let result = { stdout: tool.stdout, stderr: tool.stderr };
