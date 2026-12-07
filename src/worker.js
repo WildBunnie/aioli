@@ -191,28 +191,43 @@ const aioli = {
 			await this._initModules();
 		}
 
-		// Run command. Stdout/Stderr will be saved to "tool.stdout"/"tool.stderr" (see "print" and "printErr" above)
-		try {
-			tool.module.callMain(args);
-		} catch (error) {
-			console.error(error);
+		const FS = tool.module.FS;
+		const outputMode = aioli.config.outputMode
+		const outputFile = `/tmp/aioli-output-${crypto.randomUUID()}`;
+
+		if(!["capture", "discard", "file"].includes(outputMode))
+			throw `Invalid outputMode: ${outputMode}`;
+
+		if(outputMode !== "capture") {
+			FS.close(FS.streams[1]);
+			FS.streams[1] = FS.open(
+				outputMode === "discard" ? "/dev/null" : outputFile,
+				"w"
+			);
 		}
+
+		// Run command. Stdout/Stderr will be saved to "tool.stdout"/"tool.stderr" (see "print" and "printErr" above)
+		tool.module.callMain(args);
 
 		// Flush stdout/stderr to make sure we got everything. Otherwise, if use a command like 
 		// `bcftools query -f "%ALT" variants.bcf`, it won't output anything until the next
 		// invocation of that command!
 		try {
-			tool.module.FS.close( tool.module.FS.streams[1] );
-			tool.module.FS.close( tool.module.FS.streams[2] );
+			FS.close(FS.streams[1]);
+			FS.close(FS.streams[2]);
 		} catch (error) {}
+
 		// Re-open stdout/stderr (fix error "error closing standard output: -1")
-		tool.module.FS.streams[1] = tool.module.FS.open("/dev/stdout", "w");
-		tool.module.FS.streams[2] = tool.module.FS.open("/dev/stderr", "w");
+		FS.streams[1] = FS.open("/dev/stdout", "w");
+		FS.streams[2] = FS.open("/dev/stderr", "w");
 
 		// Return output, either stdout/stderr interleaved, or each one separately
 		let result = { stdout: tool.stdout, stderr: tool.stderr };
 		if(aioli.config.printInterleaved)
 			result = tool.stdout;
+		
+		if(outputMode === "file")
+			result = { stdout_file: outputFile, stderr: tool.stderr };
 
 		// Reinitialize module after done? This is useful for tools that don't properly reset their global state the
 		// second time the `main()` function is called.
