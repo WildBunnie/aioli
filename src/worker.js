@@ -193,7 +193,7 @@ const aioli = {
 
 		const FS = tool.module.FS;
 		const outputMode = aioli.config.outputMode
-		const outputFile = "aioli.output";
+		const outputFile = `/tmp/aioli-output-${crypto.randomUUID()}`;
 
 		if(!["capture", "discard", "file"].includes(outputMode))
 			throw `Invalid outputMode: ${outputMode}`;
@@ -225,6 +225,9 @@ const aioli = {
 		let result = { stdout: tool.stdout, stderr: tool.stderr };
 		if(aioli.config.printInterleaved)
 			result = tool.stdout;
+		
+		if(outputMode === "file")
+			result = { stdout_file: outputFile, stderr: tool.stderr };
 
 		// Reinitialize module after done? This is useful for tools that don't properly reset their global state the
 		// second time the `main()` function is called.
